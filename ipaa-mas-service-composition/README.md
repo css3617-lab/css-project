@@ -4,29 +4,33 @@ Repository folder: https://github.com/css3617-lab/css-project/tree/main/ipaa-mas
 
 Code, data pointers and complete result files for the manuscript
 
-> S. Cho, *Pheromone-retaining multi-agent service composition: a particle–ant hybrid with warm-start
-> adaptation and capacity negotiation evaluated on real QoS data* (submitted).
+> S. Cho, Y. Lee and W.-S. Kim, *Pheromone-Retaining Multi-Agent Adaptation for QoS-Aware Service Composition:
+> Evaluation on Real QoS Traces With Exact Bounds*, submitted to *IEEE Access*.
 
 The repository contains
 
-* `ipaa/` – composition model (sequential and structured workflows, synthetic and WS-DREAM QoS),
-  ten optimizers under a common evaluation budget (RS, GA, DE, SA, PSO, GWO, WOA, MMAS, PSO–ACO relay, IPAA),
-  exact enumeration, resumable parallel runner, WS-DREAM loaders;
-* `e1_e2_benchmark.py` … `e8_negotiation.py` – the eight experiments of the paper (E1–E8);
-* `results/` – the raw JSON-lines output of every run reported in the paper (21,370 runs), the run log and a text summary;
+* `ipaa/` – composition model (sequential and structured workflows, synthetic and WS-DREAM QoS), fifteen optimizers
+  under a common evaluation budget (RS, GA, DE, SA, PSO, GWO, WOA, MMAS, PSO–ACO relay, IPAA, and the restart
+  variants PSO-R, GWO-R, WOA-R, Ant Colony System and Artificial Bee Colony), exhaustive enumeration, a mixed-integer
+  linear model (`ipaa/mip.py`), resumable parallel runner and WS-DREAM loaders;
+* `e1_e2_benchmark.py` … `e9_mip.py` – the experiments of the paper;
+* `results/` – the raw JSON-lines output of every run reported in the paper;
 * `analysis/make_tables_figures.py` – regenerates all statistics, LaTeX tables and figures from `results/`.
 
 ## Experiments
 
 | Script | Paper | Content |
 |---|---|---|
-| `e1_e2_benchmark.py` | E1, E2 | synthetic and WS-DREAM #1 QoS, n ∈ {10,20,30,50}, m ∈ {20,50,100}, 30 instances, 10 algorithms, 20,000 evaluations |
+| `e1_e2_benchmark.py` | E1, E2 | synthetic and WS-DREAM #1 QoS, n ∈ {10,20,30,50}, m ∈ {20,50,100}, 30 instances; modes `syn`, `ws1` (core methods, 20,000 evaluations), `extra` (five additional baselines), `5k` (all methods, independent runs with 5,000 evaluations) |
 | `e3_exact.py` | E3 | comparison with exact optima obtained by enumerating all mⁿ plans (up to 1.68 × 10⁷) |
 | `e4_structured.py` | E4 | random series–parallel workflows with exclusive choices and loops |
-| `e5_sensitivity.py` | E5 | one-at-a-time parameter sensitivity and ablation of IPAA |
+| `e5_sensitivity.py` | E5 | one-at-a-time sensitivity and ablation of IPAA; mode `5k` re-runs the ablation with an independent 5,000-evaluation budget |
 | `e6_largescale.py` | E6 | up to 100 tasks × 1,000 candidates, 50,000 evaluations, run time |
-| `e7_dynamic.py` | E7 | runtime adaptation: synthetic drift/failures/bursts, failure-rate sweep, trace-driven WS-DREAM #2 replay |
+| `e7_dynamic.py` | E7 | runtime adaptation (synthetic drift/failures/bursts, failure-rate sweep, trace-driven WS-DREAM #2 replay) with eight strategies, including warm-started MMAS and re-optimization seeded only with the current plan |
+| `e7_mip.py` | E7 | centralized re-optimization with the MIP solver (10 s per event) on the E7a/E7c traces |
+| `e7c_diagnostics.py` | E7c | failure-episode lengths and the effect of transient failures on local repair |
 | `e8_negotiation.py` | E8 | concurrent requests with capacity-limited services (selfish, FCFS, loss bids, slack bids, centralized joint) |
+| `e9_mip.py` | E9 | MIP upper bounds and solutions (HiGHS via SciPy, 60 s limit) on 10 E1/E2 instances per size |
 
 ## Running
 
@@ -34,17 +38,16 @@ The repository contains
 pip install -r requirements.txt
 python download_data.py          # WS-DREAM dataset #2 from Zenodo (needed only for E7c)
 bash run_all.sh                  # or run_all.bat on Windows; every experiment resumes if interrupted
-pip install -r analysis/requirements.txt
 python analysis/make_tables_figures.py out results
 ```
 
-Run all commands from inside this folder (`ipaa-mas-service-composition/`).
-
+Run all commands from inside this folder. `e9_mip.py` and `e7_mip.py` need SciPy ≥ 1.11 (`scipy.optimize.milp`).
 Environment variables: `IPAA_WORKERS` (number of processes, default CPU count − 1) and `IPAA_QUICK=1`
 (a few-minute smoke test with tiny settings; its results are not those of the paper).
-All instances and runs are seeded. The results in `results/` were produced on an Ubuntu 22.04 virtual
-machine with 2 vCPUs and 3 GB RAM (Python 3.10, NumPy 2.2) using two worker processes; run times are
-therefore comparable only between methods.
+All instances and runs are seeded. The results in `results/` were produced on an Ubuntu 22.04 virtual machine with
+2 vCPUs and 3 GB RAM (Python 3.10, NumPy 2.2; SciPy 1.18 under Python 3.13 for E9) using two worker processes; the
+MIP re-optimization runs of `e7_mip.py` were executed on a cloud virtual machine with 2 vCPUs. Run times are
+comparable only between methods.
 
 ## Data
 

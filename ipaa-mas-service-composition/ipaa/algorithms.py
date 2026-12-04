@@ -303,3 +303,189 @@ ALGOS = {
     "ACO": aco, "PSO-ACO": pso_aco_fixed, "IPAA": ipaa,
 }
 ALG_ORDER = ["RS", "GA", "DE", "SA", "PSO", "GWO", "WOA", "ACO", "PSO-ACO", "IPAA"]
+
+
+# ================================================================== additional baselines (revision)
+# Restart variants of the encoding-based swarms, Ant Colony System and Artificial Bee Colony.
+# The functions above are unchanged, so all earlier results remain reproducible.
+def _stalled(hist, patience):
+    return len(hist) > patience and hist[-1] - hist[-1 - patience] <= 1e-12
+
+
+def pso_r(prob, budget, rng, step, pop=40, patience=20, **kw):
+    """PSO with elitist restart: after `patience` iterations without improvement the swarm is
+    re-initialized at random except one particle placed at the global best."""
+    T = Tracker(prob, budget, step)
+    order = sorted_order(prob)
+    S = PSOState(prob, rng, pop, order)
+    hist, t0 = [], 0
+    while not T.done():
+        fr = (T.used() - t0) / max(budget - t0, 1)        # schedule restarts with every restart
+        _pso_iter(prob, S, rng, T, 0.9 - 0.5 * min(fr, 1.0))
+        hist.append(T.best)
+        if _stalled(hist, patience):
+            gb = S.gb.copy()
+            S = PSOState(prob, rng, pop, order)
+            S.P[0] = gb
+            hist, t0 = [], T.used()
+    return T
+
+
+def _restart_swarm(update):
+    def run(prob, budget, rng, step, pop=40, patience=20, **kw):
+        T = Tracker(prob, budget, step)
+        order = sorted_order(prob)
+        P = rng.random((pop, prob.n))
+        state = {"best": None, "bf": -np.inf}
+        hist, t0 = [], 0
+        while not T.done():
+            X = decode(prob, order, P)
+            f = prob.fitness(X); T.update(X, f)
+            i = int(np.argmax(f))
+            if f[i] > state["bf"]:
+                state["bf"], state["best"] = f[i], P[i].copy()
+            fr = min((T.used() - t0) / max(budget - t0, 1), 1.0)   # control parameter a restarts too
+            P = update(P, f, state, rng, fr)
+            hist.append(T.best)
+            if _stalled(hist, patience):
+                P = rng.random((pop, prob.n)); P[0] = state["best"]
+                hist, t0 = [], T.used()
+        return T
+    return run
+
+
+def _gwo_update(P, f, state, rng, frac):
+    pop, n = P.shape
+    lead = P[np.argsort(-f)[:3]]
+    a = 2.0 * (1 - frac)
+    new = np.zeros_like(P)
+    for L in lead:
+        A = 2 * a * rng.random((pop, n)) - a
+        C = 2 * rng.random((pop, n))
+        new += L[None] - A * np.abs(C * L[None] - P)
+    return np.clip(new / 3.0, 0, 0.999999)
+
+
+def _woa_update(P, f, state, rng, frac, b=1.0):
+    pop, n = P.shape
+    best = state["best"]
+    a = 2.0 * (1 - frac)
+    A = 2 * a * rng.random((pop, 1)) - a
+    C = 2 * rng.random((pop, 1))
+    p = rng.random((pop, 1))
+    l = rng.uniform(-1, 1, (pop, 1))
+    rnd = P[rng.integers(0, pop, pop)]
+    enc_best = best[None] - A * np.abs(C * best[None] - P)
+    enc_rand = rnd - A * np.abs(C * rnd - P)
+    spiral = np.abs(best[None] - P) * np.exp(b * l) * np.cos(2 * np.pi * l) + best[None]
+    P = np.where(p < 0.5, np.where(np.abs(A) < 1, enc_best, enc_rand), spiral)
+    return np.clip(P, 0, 0.999999)
+
+
+gwo_r = _restart_swarm(_gwo_update)
+woa_r = _restart_swarm(_woa_update)
+
+
+def acs(prob, budget, rng, step, pop=40, beta=2.5, q0=0.9, rho=0.1, xi=0.1, **kw):
+    """Ant Colony System (Dorigo and Gambardella, 1997): pseudo-random-proportional rule, local
+    pheromone update towards tau0 and global-best reinforcement."""
+    T = Tracker(prob, budget, step)
+    eta = np.maximum(prob.local_score(), 1e-3) ** beta
+    tau0 = 1.0 / prob.m
+    tau = np.full((prob.n, prob.m), tau0)
+    idx = np.arange(prob.n)
+    while not T.done():
+        W = np.where(prob.alive, tau * eta, 0) + 1e-12
+        cdf = np.cumsum(W / W.sum(1, keepdims=True), 1)
+        X = np.empty((pop, prob.n), int)
+        greedy = rng.random((pop, prob.n)) < q0
+        u = rng.random((pop, prob.n))
+        am = np.argmax(W, 1)
+        for i in range(prob.n):
+            X[:, i] = np.where(greedy[:, i], am[i], np.minimum(np.searchsorted(cdf[i], u[:, i]), prob.m - 1))
+        # local update on every visited component, then global-best reinforcement
+        vis = np.zeros((prob.n, prob.m), bool)
+        vis[np.repeat(idx[None], pop, 0), X] = True
+        tau[vis] = (1 - xi) * tau[vis] + xi * tau0
+        f = prob.fitness(X); T.update(X, f)
+        tau[idx, T.bx] = (1 - rho) * tau[idx, T.bx] + rho * 1.0
+    return T
+
+
+def abc(prob, budget, rng, step, pop=40, limit=None, **kw):
+    """Artificial Bee Colony (Karaboga) on the heuristic-ordered continuous encoding:
+    SN = pop/2 food sources, employed and onlooker phases with one-dimension moves, scouts after `limit` trials."""
+    T = Tracker(prob, budget, step)
+    order = sorted_order(prob)
+    n = prob.n
+    SN = pop // 2
+    limit = limit or SN * n
+    P = rng.random((SN, n))
+    X = decode(prob, order, P); f = prob.fitness(X); T.update(X, f)
+    trial = np.zeros(SN, int)
+
+    def move(sel):
+        nonlocal P, f
+        k = np.array([rng.choice(np.delete(np.arange(SN), s)) for s in sel])
+        d = rng.integers(0, n, len(sel))
+        V = P[sel].copy()
+        phi = rng.uniform(-1, 1, len(sel))
+        V[np.arange(len(sel)), d] = np.mod(P[sel, d] + phi * (P[sel, d] - P[k, d]), 1.0)
+        XV = decode(prob, order, V); fv = prob.fitness(XV); T.update(XV, fv)
+        for j, s in enumerate(sel):
+            if fv[j] > f[s]:
+                P[s], f[s], trial[s] = V[j], fv[j], 0
+            else:
+                trial[s] += 1
+
+    while not T.done():
+        move(np.arange(SN))                                         # employed bees
+        if T.done():
+            break
+        w = f - f.min() + 1e-9
+        move(rng.choice(SN, SN, p=w / w.sum()))                     # onlooker bees
+        s = int(np.argmax(trial))
+        if trial[s] > limit and not T.done():                       # scout bee
+            P[s] = rng.random(n)
+            xs = decode(prob, order, P[s][None]); fs = prob.fitness(xs); T.update(xs, fs)
+            f[s], trial[s] = fs[0], 0
+    return T
+
+
+def ga_seeded(prob, budget, rng, step, x0, pop=40, pc=0.9, k=3, pmut0=0.1, **kw):
+    """GA whose initial population is the incumbent plan plus mutated copies of it (used for re-optimization)."""
+    T = Tracker(prob, budget, step)
+    n, m = prob.n, prob.m
+    pm = 1.0 / n
+    X = np.repeat(np.asarray(x0)[None], pop, 0)
+    mut0 = rng.random((pop, n)) < pmut0
+    mut0[0] = False
+    X = np.where(mut0, rng.integers(0, m, (pop, n)), X)
+    f = prob.fitness(X); T.update(X, f)
+    while not T.done():
+        def tour():
+            c = rng.integers(0, pop, (pop, k))
+            return c[np.arange(pop), np.argmax(f[c], 1)]
+        A, B = X[tour()], X[tour()]
+        mask = rng.random((pop, n)) < 0.5
+        cross = rng.random(pop) < pc
+        C = np.where(mask & cross[:, None], B, A)
+        mut = rng.random((pop, n)) < pm
+        C = np.where(mut, rng.integers(0, m, (pop, n)), C)
+        fc = prob.fitness(C); T.update(C, fc)
+        e = int(np.argmax(f))
+        C[0], fc[0] = X[e], f[e]
+        X, f = C, fc
+    return T
+
+
+def incumbent_field(prob, x0, base=0.3, gain=0.2):
+    """Pheromone field built from the incumbent plan alone with the seeding rule of Eq. (6) (archive = {x0})."""
+    A = ACOState(prob)
+    tau = np.full((prob.n, prob.m), A.tmax * base)
+    tau[np.arange(prob.n), np.asarray(x0)] += A.tmax * gain * 2
+    return np.clip(tau, A.tmin, A.tmax)
+
+
+ALGOS.update({"PSO-R": pso_r, "GWO-R": gwo_r, "WOA-R": woa_r, "ACS": acs, "ABC": abc})
+EXTRA_ORDER = ["PSO-R", "GWO-R", "WOA-R", "ACS", "ABC"]

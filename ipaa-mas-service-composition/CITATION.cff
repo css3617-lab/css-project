@@ -1,15 +1,27 @@
 cff-version: 1.2.0
 message: "If you use this code or the result files, please cite the article below."
 title: "ipaa-mas-service-composition"
+repository-code: "https://github.com/css3617-lab/css-project/tree/main/ipaa-mas-service-composition"
 authors:
   - family-names: Cho
     given-names: Seongsoo
     affiliation: "Department of Applied Artificial Intelligence, Hansung University"
+  - family-names: Lee
+    given-names: Yeonwoo
+    affiliation: "Department of Artificial Intelligence Engineering, Mokpo National University"
+  - family-names: Kim
+    given-names: Woo-Soon
+    affiliation: "Department of Mechanical Engineering, Wonkwang University"
 license: MIT
 preferred-citation:
   type: article
-  title: "Pheromone-retaining multi-agent service composition: a particle-ant hybrid with warm-start adaptation and capacity negotiation evaluated on real QoS data"
+  title: "Pheromone-Retaining Multi-Agent Adaptation for QoS-Aware Service Composition: Evaluation on Real QoS Traces With Exact Bounds"
   authors:
     - family-names: Cho
       given-names: Seongsoo
+    - family-names: Lee
+      given-names: Yeonwoo
+    - family-names: Kim
+      given-names: Woo-Soon
+  journal: "IEEE Access"
   status: submitted

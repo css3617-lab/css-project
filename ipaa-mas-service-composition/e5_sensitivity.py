@@ -28,6 +28,16 @@ ABLATIONS = {
 }
 
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "5k":
+        # ablation re-run with an independent budget of 5,000 evaluations (fixed switch then at 2,500)
+        b5 = 1000 if QUICK else 5000
+        configs = [("default", {})] + list(ABLATIONS.items())
+        jobs = [dict(spec=dict(src=src, n=n, m=m, seed=1000 + s), alg="IPAA", budget=b5, step=STEP,
+                     run_seed=5000 + s, params=p, label=name)
+                for src in ("syn", "ws1") for (n, m) in SIZES for s in range(INST) for name, p in configs]
+        run_jobs("E5_ablation_5k", jobs, run_alg)
+        sys.exit(0)
     configs = [("default", {})]
     for k, vals in GRID.items():
         for v in vals:
