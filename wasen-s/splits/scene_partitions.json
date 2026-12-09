@@ -1,0 +1,156 @@
+{
+ "note": "Scene-specific protocol: five random partitions of the 19 (camera, resolution) groups into 5 validation and 14 test cameras; numpy default_rng(p).permutation of the sorted camera list (evaluate.partitions).",
+ "cameras": [
+  "bh-w-mobo-c",
+  "bl-s-mobo-c",
+  "hp-n-mobo-c",
+  "hp-s-mobo-c",
+  "lo-w-mobo-c",
+  "lp-n-mobo-c",
+  "lp-s-mobo-c",
+  "ml-w-mobo-c",
+  "om-e-mobo-c",
+  "om-n-mobo-c",
+  "om-s-mobo-c",
+  "pi-s-mobo-c",
+  "pi-w-mobo-c",
+  "rm-w-mobo-c",
+  "smer-tcs8-mobo-c",
+  "smer-tcs9-mobo-c",
+  "so-w-mobo-c",
+  "wc-e-mobo-c",
+  "wc-s-mobo-c"
+ ],
+ "partitions": [
+  {
+   "partition": 1,
+   "validation": [
+    "bh-w-mobo-c",
+    "hp-n-mobo-c",
+    "hp-s-mobo-c",
+    "om-s-mobo-c",
+    "smer-tcs8-mobo-c"
+   ],
+   "test": [
+    "bl-s-mobo-c",
+    "lo-w-mobo-c",
+    "lp-n-mobo-c",
+    "lp-s-mobo-c",
+    "ml-w-mobo-c",
+    "om-e-mobo-c",
+    "om-n-mobo-c",
+    "pi-s-mobo-c",
+    "pi-w-mobo-c",
+    "rm-w-mobo-c",
+    "smer-tcs9-mobo-c",
+    "so-w-mobo-c",
+    "wc-e-mobo-c",
+    "wc-s-mobo-c"
+   ]
+  },
+  {
+   "partition": 2,
+   "validation": [
+    "bl-s-mobo-c",
+    "ml-w-mobo-c",
+    "om-s-mobo-c",
+    "so-w-mobo-c",
+    "wc-s-mobo-c"
+   ],
+   "test": [
+    "bh-w-mobo-c",
+    "hp-n-mobo-c",
+    "hp-s-mobo-c",
+    "lo-w-mobo-c",
+    "lp-n-mobo-c",
+    "lp-s-mobo-c",
+    "om-e-mobo-c",
+    "om-n-mobo-c",
+    "pi-s-mobo-c",
+    "pi-w-mobo-c",
+    "rm-w-mobo-c",
+    "smer-tcs8-mobo-c",
+    "smer-tcs9-mobo-c",
+    "wc-e-mobo-c"
+   ]
+  },
+  {
+   "partition": 3,
+   "validation": [
+    "hp-n-mobo-c",
+    "lp-s-mobo-c",
+    "ml-w-mobo-c",
+    "om-s-mobo-c",
+    "wc-e-mobo-c"
+   ],
+   "test": [
+    "bh-w-mobo-c",
+    "bl-s-mobo-c",
+    "hp-s-mobo-c",
+    "lo-w-mobo-c",
+    "lp-n-mobo-c",
+    "om-e-mobo-c",
+    "om-n-mobo-c",
+    "pi-s-mobo-c",
+    "pi-w-mobo-c",
+    "rm-w-mobo-c",
+    "smer-tcs8-mobo-c",
+    "smer-tcs9-mobo-c",
+    "so-w-mobo-c",
+    "wc-s-mobo-c"
+   ]
+  },
+  {
+   "partition": 4,
+   "validation": [
+    "hp-s-mobo-c",
+    "om-e-mobo-c",
+    "pi-w-mobo-c",
+    "so-w-mobo-c",
+    "wc-s-mobo-c"
+   ],
+   "test": [
+    "bh-w-mobo-c",
+    "bl-s-mobo-c",
+    "hp-n-mobo-c",
+    "lo-w-mobo-c",
+    "lp-n-mobo-c",
+    "lp-s-mobo-c",
+    "ml-w-mobo-c",
+    "om-n-mobo-c",
+    "om-s-mobo-c",
+    "pi-s-mobo-c",
+    "rm-w-mobo-c",
+    "smer-tcs8-mobo-c",
+    "smer-tcs9-mobo-c",
+    "wc-e-mobo-c"
+   ]
+  },
+  {
+   "partition": 5,
+   "validation": [
+    "bh-w-mobo-c",
+    "om-e-mobo-c",
+    "om-s-mobo-c",
+    "rm-w-mobo-c",
+    "wc-e-mobo-c"
+   ],
+   "test": [
+    "bl-s-mobo-c",
+    "hp-n-mobo-c",
+    "hp-s-mobo-c",
+    "lo-w-mobo-c",
+    "lp-n-mobo-c",
+    "lp-s-mobo-c",
+    "ml-w-mobo-c",
+    "om-n-mobo-c",
+    "pi-s-mobo-c",
+    "pi-w-mobo-c",
+    "smer-tcs8-mobo-c",
+    "smer-tcs9-mobo-c",
+    "so-w-mobo-c",
+    "wc-s-mobo-c"
+   ]
+  }
+ ]
+}
