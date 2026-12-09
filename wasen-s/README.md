@@ -28,6 +28,7 @@ Everything runs on a CPU with NumPy, OpenCV, scikit-learn, and ONNX Runtime. No 
 | `scores/scene/scene_<backbone>_<camera>.npz` | Per-window scores of every label-free method and ablation, one file per backbone and camera |
 | `scores/supervised_scene_scores.npz` | Per-window scores of the supervised classifiers on the same windows |
 | `scores/frame_<backbone>.npz` | Per-frame maxima inside and outside the plume (frame-level protocol) and AnomalyDINO-S window scores |
+| `scores/pooled/pooled_scores_<backbone>.npz`, `scores/pooled/pooled_wasen_scores_<backbone>.npz` | Per-window scores of every method in the pooled setting, for each split and partition |
 | `scores/eval_*.json`, `scores/timing.json` | Aggregated results behind the tables of the article |
 
 ## Score files
@@ -47,6 +48,14 @@ Backbones: `mbv2` (MobileNetV2), `wrn50` (WideResNet50-2), `dino` (DINO ViT-S/8)
 * `<backbone>`: leave-one-camera-out.
 * `<backbone>_loso`: leave-one-site-out.
 * `<backbone>_K<k>_d<d>`: trained on k randomly drawn sites (draw d = 0–9).
+
+`scores/pooled/`: arrays of length 4,983 in the order of `splits/pooled_windows.csv`. `label` 1 = smoke, 0 = normal.
+
+* Keys are `<split><partition>|<method>`, for example `E1|PaDiM` or `C5|WASEN embedding`. `E` is event-disjoint, `C` camera-disjoint, and the partitions 1–5 are those of `splits/pooled_splits.json`.
+* `pooled_scores_<backbone>.npz`: `PatchCore`, `PaDiM`, `Gaussian-AD`, `kNN-embedding`, and `Supervised LR (labels)`. PatchCore scores only validation and test windows, so its training windows are NaN.
+* `pooled_wasen_scores_<backbone>.npz`: `WASEN embedding` and `WASEN embedding, no attention`, each with w chosen on validation AP, and `Supervised LR, attended (labels)`.
+
+Recomputing the AUROCs from these files reproduces `scores/eval_pooled.json` exactly. To write the files again, run `WASEN_SAVE_SCORES=1 OMP_NUM_THREADS=1 python pooled.py eval` and then `WASEN_SAVE_SCORES=1 OMP_NUM_THREADS=1 python pooled_wasen.py`, one after the other. Together they need about 4 GB of memory and take about 1 hour on a CPU. With one BLAS thread the output is bit-identical. With more threads, the TPR and FPR of the attended supervised reference can differ in the fourth decimal.
 
 ## Reproducing the results
 
@@ -87,7 +96,6 @@ python paper_figs.py; python qual_maps.py; python timing.py
 
 To recompute the statistics without the images and features, copy `scores/scene/*.npz` and the other `scores/*.npz` files into `ROOT/results/`, then run `evaluate.py`, `frame_eval.py`, and `revision_analysis.py`.
 
-The per-window scores of the pooled setting are not stored. `pooled.py` and `pooled_wasen.py` regenerate them from the splits above with fixed seeds.
 
 All random choices use fixed seeds: windows are seeded by the camera name, scene partitions by `default_rng(p)`, pooled splits by `default_rng(100 + p)`, and the bootstrap by `default_rng(0)`. Run times depend on the machine. All other numbers are deterministic.
 
