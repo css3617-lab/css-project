@@ -13,7 +13,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.preprocessing import StandardScaler
 from sklearn.metrics import roc_auc_score, average_precision_score
 from common import *
-from pooled import splits, N_PART
+from pooled import splits, N_PART, EVAL_OUT, SAVE_SCORES
 
 W_GRID = np.round(np.arange(0, 1.01, 0.1), 1)
 
@@ -59,11 +59,12 @@ def main(bbs):
     wins = json.load(open(os.path.join(CACHE, 'pooled_windows.json')))
     y = np.array([w['label'] for w in wins]); cam = np.array([w['cam'] for w in wins])
     scene_cams = sorted({f['cam'] for f in scene_frames(load_index())})
-    fn_out = os.path.join(RESULTS, 'eval_pooled.json')
+    fn_out = os.path.join(RESULTS, EVAL_OUT)
     allres = json.load(open(fn_out))
     for bb in bbs:
         F = load_tokens(bb)
         restricted = {}
+        saved = {'label': y}
         for kind in 'EC':
             rows = []
             for p in range(N_PART):
@@ -76,6 +77,8 @@ def main(bbs):
                 res['WASEN embedding, no attention'], wn = score_embedding(En, y, tr, va)
                 scl = StandardScaler().fit(Ea[tr])
                 res['Supervised LR, attended (labels)'] = LogisticRegression(C=0.1, max_iter=3000).fit(scl.transform(Ea[tr]), y[tr]).decision_function(scl.transform(Ea))
+                for m, s in res.items():
+                    saved[f'{kind}{p + 1}|{m}'] = np.asarray(s, np.float32)
                 out = {}
                 for m, s in res.items():
                     thr = np.percentile(s[va & (y == 0)], 95)
@@ -90,6 +93,8 @@ def main(bbs):
                 allres[bb][kind][m] = {k: [float(np.mean([r[m][k] for r in rows])), float(np.std([r[m][k] for r in rows]))] for k in ['auroc', 'ap', 'tpr', 'fpr']}
         allres[bb]['restricted_19cams_p1'] = restricted
         json.dump(allres, open(fn_out, 'w'), indent=1)
+        if SAVE_SCORES:
+            np.savez_compressed(os.path.join(RESULTS, f'pooled_wasen_scores_{bb}.npz'), **saved)
 
 
 if __name__ == '__main__':

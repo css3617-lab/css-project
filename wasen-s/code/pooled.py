@@ -15,6 +15,8 @@ from sklearn.metrics import roc_auc_score, average_precision_score
 from common import *
 
 N_PART = 5
+EVAL_OUT = os.environ.get('WASEN_EVAL_OUT', 'eval_pooled.json')  # file name in results/
+SAVE_SCORES = os.environ.get('WASEN_SAVE_SCORES') == '1'      # also write results/pooled_scores_<bb>.npz
 
 
 def all_windows():
@@ -139,6 +141,7 @@ def run_methods(F, y, tr, va, te, bb, rng):
         thr = np.percentile(s[va & (y == 0)], 95)
         out[m] = dict(auroc=roc_auc_score(y[te], s[te]), ap=average_precision_score(y[te], s[te]),
                       tpr=float((s[te & (y == 1)] >= thr).mean()), fpr=float((s[te & (y == 0)] >= thr).mean()))
+    out['_scores'] = res
     return out
 
 
@@ -146,7 +149,7 @@ def evaluate(bbs):
     wins = json.load(open(os.path.join(CACHE, 'pooled_windows.json')))
     y = np.array([w['label'] for w in wins])
     scene_cams = set(f['cam'] for f in scene_frames(load_index()))
-    fn_out = os.path.join(RESULTS, 'eval_pooled.json')
+    fn_out = os.path.join(RESULTS, EVAL_OUT)
     allres = json.load(open(fn_out)) if os.path.exists(fn_out) else {}
     for bb in bbs:
         fn = os.path.join(CACHE, f'pooled_{bb}.npy')
@@ -160,15 +163,20 @@ def evaluate(bbs):
             F[i:i + 500] = a.reshape(len(a), 14, 2, 14, 2, -1).mean((2, 4))
         del F16
         allres[bb] = {}
+        saved = {'label': y}
         for kind in 'EC':
             rows = []
             for p in range(N_PART):
                 tr, va, te = splits(wins, kind, p)
                 rows.append(run_methods(F, y, tr, va, te, bb, np.random.default_rng(p)))
+                for m, s in rows[-1].pop('_scores').items():
+                    saved[f'{kind}{p + 1}|{m}'] = np.asarray(s, np.float32)
                 print(bb, kind, p, {m: round(v['auroc'], 3) for m, v in rows[-1].items()}, flush=True)
             allres[bb][kind] = {m: {k: [float(np.mean([r[m][k] for r in rows])), float(np.std([r[m][k] for r in rows]))]
                                     for k in ['auroc', 'ap', 'tpr', 'fpr']} for m in rows[0]}
-        json.dump(allres, open(os.path.join(RESULTS, 'eval_pooled.json'), 'w'), indent=1)
+        json.dump(allres, open(fn_out, 'w'), indent=1)
+        if SAVE_SCORES:
+            np.savez_compressed(os.path.join(RESULTS, f'pooled_scores_{bb}.npz'), **saved)
     return allres
 
 
