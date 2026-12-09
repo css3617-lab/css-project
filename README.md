@@ -62,3 +62,7 @@ Please cite the article above and the archived version on Zenodo (see `CITATION.
 * [`ipaa-mas-service-composition/`](ipaa-mas-service-composition/) – code, WS-DREAM data pointers and complete results for
   S. Cho, *Pheromone-retaining multi-agent service composition: a particle–ant hybrid with warm-start adaptation and
   capacity negotiation evaluated on real QoS data* (submitted). See the folder's own README and LICENSE.
+* [`wasen-s/`](wasen-s/) – code, window splits and per-window scores for
+  S. Cho, Y. Lee, and C. W. Nam, *What Should a Wildfire Camera Regard as Normal? Label-Free Anomaly Detection versus
+  Supervised Transfer on Open HPWREN Data* (submitted to CMES). See the folder's own README; splits and scores are
+  CC BY-NC-SA 4.0 because they derive from the Open Climate Tech annotations.
